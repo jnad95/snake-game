@@ -113,9 +113,28 @@
   let tickAlpha = 0; // interpolation 0..1 between steps
   let particles = [];
   let shake = 0;
-  let turnQueued = false;
 
-  best = parseInt(localStorage.getItem('snake_best_realistic') || '0', 10) || 0;
+  const BEST_KEY = 'snake_best_realistic';
+
+  function loadBest() {
+    try {
+      const raw = localStorage.getItem(BEST_KEY);
+      const n = parseInt(raw || '0', 10);
+      return Number.isFinite(n) && n > 0 ? n : 0;
+    } catch {
+      return 0;
+    }
+  }
+
+  function saveBest(value) {
+    try {
+      localStorage.setItem(BEST_KEY, String(value));
+    } catch {
+      // ignore storage failures (private mode / restricted contexts)
+    }
+  }
+
+  best = loadBest();
   bestEl.textContent = String(best);
 
   function reset() {
@@ -137,14 +156,13 @@
     tickAlpha = 0;
     particles = [];
     shake = 0;
-    turnQueued = false;
     gameOver = false;
     paused = false;
     won = false;
     started = false;
     placeFood();
     syncHud();
-    setStatus('Press Play or an arrow key to start.');
+    if (!gameOver) setStatus('Press Play or an arrow key to start.');
   }
 
   function syncHud() {
@@ -171,9 +189,7 @@
     }
     if (empties.length === 0) {
       food = null;
-      won = true;
-      gameOver = true;
-      showOverlay('You Win!', `Perfect run. Score: ${score}. Press Play or R to go again.`, 'Play Again');
+      endGame(true);
       return;
     }
     food = empties[Math.floor(Math.random() * empties.length)];
@@ -208,7 +224,6 @@
 
   function step() {
     if (gameOver || paused || !started) return;
-    turnQueued = false;
 
     // commit interpolation base
     for (const s of snake) { s.px = s.x; s.py = s.y; }
@@ -237,13 +252,15 @@
       score += 1;
       if (score > best) {
         best = score;
-        localStorage.setItem('snake_best_realistic', String(best));
+        saveBest(best);
       }
       spawnEatParticles(nx * TILE + TILE / 2, ny * TILE + TILE / 2);
       moveDelay = Math.max(65, 120 - Math.floor(score / 2) * 4);
       placeFood();
       syncHud();
-      setStatus(score % 4 === 0 ? 'Faster now. Stay sharp.' : 'Crunch. Keep going.');
+      if (!gameOver) {
+        setStatus(score % 4 === 0 ? 'Faster now. Stay sharp.' : 'Crunch. Keep going.');
+      }
     } else {
       snake.pop();
     }
@@ -252,10 +269,11 @@
   function endGame(victory) {
     gameOver = true;
     won = victory;
-    shake = 0.5;
+    paused = false;
+    shake = victory ? 0.15 : 0.5;
     if (victory) {
       showOverlay('You Win!', `The maze is cleared. Score: ${score}.`, 'Play Again');
-      setStatus('You cleared the maze.');
+      setStatus('You cleared the maze. Press R or Play to restart.');
     } else {
       showOverlay('Game Over', `The serpent hit an obstacle. Score: ${score}.`, 'Try Again');
       setStatus('Game over. Press R or Play to restart.');
@@ -289,15 +307,12 @@
       started = true;
       hideOverlay();
       setStatus('Hunt the apple. Avoid stone walls.');
-      step();
       return;
     }
     if (!started) {
       started = true;
       hideOverlay();
       setStatus('Hunt the apple. Avoid stone walls.');
-      step();
-      moveTimer = 0;
       return;
     }
     if (paused) {
@@ -309,10 +324,25 @@
     hideOverlay();
   }
 
+  function queueDirection(nd) {
+    if (!nd || gameOver || paused) return false;
+    if (!started) {
+      if (isOpposite(nd, dir)) return false;
+      started = true;
+      hideOverlay();
+      setStatus('Hunt the apple. Avoid stone walls.');
+      nextDir = nd;
+      return true;
+    }
+    if (isOpposite(nd, dir) || sameDir(nd, nextDir)) return false;
+    nextDir = nd;
+    return true;
+  }
+
   // Input
   window.addEventListener('keydown', (e) => {
     const k = e.key.toLowerCase();
-    if (['arrowup','arrowdown','arrowleft','arrowright','w','a','s','d','p','r',' '].includes(k)) {
+    if (['arrowup','arrowdown','arrowleft','arrowright','w','a','s','d','p','r',' ','enter'].includes(k)) {
       e.preventDefault();
     }
     if (k === 'p') { togglePause(); return; }
@@ -326,29 +356,11 @@
     else if (k === 'arrowright' || k === 'd') nd = DIRS.right;
     if (!nd) return;
 
-    if (!started && !gameOver) {
-      started = true;
-      hideOverlay();
-      setStatus('Hunt the apple. Avoid stone walls.');
-      nextDir = nd;
-      turnQueued = true;
-      step();
-      moveTimer = 0;
-      tickAlpha = 0;
-      return;
-    }
-    if (paused || gameOver || isOpposite(nd, dir) || sameDir(nd, nextDir)) return;
-
-    nextDir = nd;
-    turnQueued = true;
-    step();
-    moveTimer = 0;
-    tickAlpha = 0;
+    queueDirection(nd);
   });
 
   canvas.addEventListener('pointerdown', (e) => {
     if (gameOver || paused || !started) return;
-    e.preventDefault();
     const rect = canvas.getBoundingClientRect();
     const px = ((e.clientX - rect.left) / rect.width) * COLS;
     const py = ((e.clientY - rect.top) / rect.height) * ROWS;
@@ -359,13 +371,9 @@
     let nd = null;
     if (Math.abs(dx) > Math.abs(dy)) nd = dx > 0 ? DIRS.right : DIRS.left;
     else if (Math.abs(dy) > 0.05) nd = dy > 0 ? DIRS.down : DIRS.up;
-    if (!nd || paused || gameOver || isOpposite(nd, dir) || sameDir(nd, nextDir)) return;
+    if (!nd) return;
 
-    nextDir = nd;
-    turnQueued = true;
-    step();
-    moveTimer = 0;
-    tickAlpha = 0;
+    queueDirection(nd);
   });
 
   startBtn.addEventListener('click', startOrResume);
@@ -612,8 +620,7 @@
 
     if (!gameOver && !paused && started) {
       moveTimer += dt * 1000;
-      const stepThreshold = turnQueued ? moveDelay * 0.88 : moveDelay;
-      while (moveTimer >= stepThreshold) {
+      while (moveTimer >= moveDelay) {
         moveTimer -= moveDelay;
         step();
         if (gameOver) { moveTimer = 0; break; }
