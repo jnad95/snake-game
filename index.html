@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Realistic Snake</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="page">
+    <header class="hud">
+      <div class="brand">
+        <div class="brand-mark"></div>
+        <div>
+          <h1>Wild Serpent</h1>
+          <p class="sub">A realistic snake hunt</p>
+        </div>
+      </div>
+      <div class="stats">
+        <div class="stat"><span class="label">Score</span><span id="score" class="value">0</span></div>
+        <div class="stat"><span class="label">Best</span><span id="best" class="value">0</span></div>
+        <div class="stat"><span class="label">Level</span><span id="level" class="value">1</span></div>
+      </div>
+    </header>
+
+    <main class="game-shell">
+      <div class="frame">
+        <canvas id="game" width="960" height="640" aria-label="Snake game" role="img"></canvas>
+        <div id="overlay" class="overlay">
+          <div class="panel">
+            <p class="eyebrow">Forest Maze</p>
+            <h2 id="overlay-title">Wild Serpent</h2>
+            <p id="overlay-text">Guide the serpent through the stone maze and eat the apples. Don't hit walls or yourself.</p>
+            <div class="controls">
+              <span>Move: Arrow Keys / WASD</span>
+              <span>Pause: P</span>
+              <span>Restart: R</span>
+            </div>
+            <button id="start-btn" class="btn">Play</button>
+          </div>
+        </div>
+      </div>
+      <div class="footer-note">
+        <span id="status">Ready.</span>
+        <span class="hint">Tip: the serpent speeds up as you grow.</span>
+      </div>
+    </main>
+  </div>
+  <script src="game.js"></script>
+</body>
+</html>
