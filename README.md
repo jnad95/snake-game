@@ -1,68 +1,68 @@
-# Wild Serpent (Snake Game)
+# Wild Serpent
 
-A browser-based snake game with a stone-maze board and custom-generated pixel-art style assets (grass, walls, apple, and snake sprites).
+Wild Serpent is a browser-based Snake game set in a stone maze. Collect apples
+to grow and score points while avoiding the walls and your own body. The game
+also includes an optional terminal version.
 
-## Features
+## Requirements
 
-- Smooth canvas gameplay with keyboard controls
-- Maze obstacles and collision detection
-- Score, best score (saved in browser `localStorage`), and level/speed progression
-- Included terminal snake version (`snake.py`)
-- Script to regenerate game assets (`generate_assets.py`)
+- A modern web browser for the browser game
+- Python 3 for the local web server, terminal game, or asset generator
+- No third-party packages are required
 
-## Project Structure
+## Run the browser game
 
-```text
-.
-├── assets/               # Game sprites (PNG)
-├── game.js               # Browser game logic
-├── generate_assets.py    # Asset generation script (Pillow)
-├── index.html            # Game entry point
-├── snake.py              # Terminal (curses) version
-├── style.css             # UI styling
-└── README.md
-```
-
-## Run the Browser Game
-
-### Option 1: Open directly
-
-Open `index.html` in your browser.
-
-### Option 2: Run a local server (recommended)
+From the repository root, start a local web server:
 
 ```bash
 python3 -m http.server 8000
 ```
 
-Then visit `http://localhost:8000`.
+Open <http://localhost:8000> in your browser. You can also open `index.html`
+directly, though using a local server is recommended.
 
 ## Controls
 
-- `Arrow Keys` / `WASD`: Move
-- `P`: Pause / Resume
-- `R`: Restart
-- `Space` / `Enter`: Start / Resume
+| Action | Keys |
+| --- | --- |
+| Move | Arrow keys or W/A/S/D |
+| Pause or resume | P |
+| Restart | R |
+| Start or resume | Space or Enter |
 
-## Run the Terminal Version (optional)
+The best score is saved in the browser's local storage. The snake speeds up as
+you collect apples.
+
+## Terminal version
+
+Run the optional curses-based game in a Unix-like terminal:
 
 ```bash
 python3 snake.py
 ```
 
-> Note: `snake.py` uses `curses` and works best in a Unix-like terminal.
+Use the arrow keys or W/A/S/D to move, P to pause, and Q to quit. The terminal
+must be at least 32 columns wide and 12 rows high.
 
-## Regenerate Assets (optional)
+## Regenerate image assets
 
-The included PNG assets are already generated. To regenerate them:
+The game's PNG sprites are included in `assets/`. To regenerate them using
+Python's standard library:
 
 ```bash
-pip install pillow
 python3 generate_assets.py
 ```
 
-## Notes
+## Repository contents
 
-- The snake speeds up as your score increases.
-- Hitting a wall or yourself ends the run.
-- Best score is stored locally in your browser.
+```text
+.
+├── .gitignore
+├── README.md
+├── assets/                  # Ground, wall, apple, and snake sprites
+├── game.js                  # Browser game logic and rendering
+├── generate_assets.py       # Standard-library PNG asset generator
+├── index.html               # Browser game entry point
+├── snake.py                 # Optional curses terminal game
+└── style.css                # Browser game styles
+```
