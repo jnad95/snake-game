@@ -38,11 +38,12 @@ def draw(screen, snake, food, score, paused=False):
     screen.refresh()
 
 
-def game_over(screen, score):
+def game_over(screen, score, won=False):
     screen.nodelay(False)
     height, width = screen.getmaxyx()
+    title = " YOU WIN " if won else " GAME OVER "
     lines = [
-        " GAME OVER ",
+        title,
         f" Final score: {score} ",
         " Press R to play again or Q to quit ",
     ]
@@ -143,14 +144,14 @@ def play(screen):
             or new_head[1] >= width - 1
             or new_head in snake
         ):
-            return game_over(screen, score)
+            return game_over(screen, score, won=False)
 
         snake.appendleft(new_head)
         if food is not None and new_head == food:
             score += 1
             food = place_food(height, width, snake)
             if food is None:
-                return game_over(screen, score)
+                return game_over(screen, score, won=True)
             new_timeout = max(50, 120 - (score // 3) * 5)
             screen.timeout(new_timeout)
         else:
